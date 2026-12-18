@@ -404,6 +404,21 @@ jobs:
           commit: ${{ inputs.nomount_commit }}
           kernel_version: ${{ inputs.kernel_version }}
 
+      - name: Apply custom patches (BORE, Re-Kernel, ADIOS)
+        working-directory: ${{ github.workspace }}/kernel/common
+        run: |
+          for p in "${{ github.workspace }}"/patches/*.patch; do
+            if [ -f "$p" ]; then
+              echo "Aplicando $p..."
+              patch -p1 < "$p" || echo "ADVERTENCIA: conflicto en $p (revisa el artifact Rejects)"
+            fi
+          done
+          cat << 'EOF' >> arch/arm64/configs/gki_defconfig
+          CONFIG_SCHED_BORE=y
+          CONFIG_MQ_IOSCHED_ADIOS=y
+          CONFIG_DEFAULT_IOSCHED="adios"
+          EOF
+
       - name: Apply Kernel Branding
         uses: ./.github/actions/apply-kernel-branding
         with:
